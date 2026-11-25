@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { todayInChicago, addDays, dueDates, daysOverdue } from "@/lib/schedule";
+import { todayInChicago, addDays, dueDates, daysOverdue, healthFor } from "@/lib/schedule";
 import {getAccountById} from "@/lib/accounts";
 
 describe("todayInChicago", () => {
@@ -58,4 +58,24 @@ describe("daysOverdue", () => {
   it("counts across a month end", () => {
     expect(daysOverdue("2026-11-28", "2026-12-02")).toBe(4);
   });
+});
+
+describe("healthFor", () => {
+  it("R9 a negative overdue value is green", () => {
+    expect(healthFor(-5)).toBe("green");
+  })
+  it("R9 due today stays green", () =>{
+    expect(healthFor(0)).toBe("green");
+  });
+  it("R9 1 day overdue is yellow", () => {
+    expect(healthFor(1)).toBe("yellow");
+
+  });
+  it("R9 3 days overdue is still yellow", () => {
+    expect(healthFor(3)).toBe("yellow");
+
+  });
+  it("R9 4 days overdue is red", () => {
+    expect(healthFor(4)).toBe("red");
+  })
 });

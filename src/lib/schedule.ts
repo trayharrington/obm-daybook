@@ -20,6 +20,9 @@ export type DueDates = {
   tools: string | null;      // T5
   handoff: string | null;    // T6
 }
+
+type Health = "green" | "yellow" | "red";
+
 export function todayInChicago(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Chicago",
@@ -72,4 +75,14 @@ export function dueDates(account: Account, today: string): DueDates {
 
 export function daysOverdue(dueDate: string, today: string): number {
   return Math.round(((toUtcMs(today) - toUtcMs(dueDate)) / MS_PER_DAY));
+}
+
+export function healthFor(daysOverdue: number): Health {
+  if (daysOverdue >=4 ) {
+    return "red";
+  } else if (daysOverdue >=1) {
+    return "yellow";
+  }else {
+    return "green";
+  }
 }
