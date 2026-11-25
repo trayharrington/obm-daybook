@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { todayInChicago, addDays, dueDates } from "@/lib/schedule";
+import { todayInChicago, addDays, dueDates, daysOverdue } from "@/lib/schedule";
 import {getAccountById} from "@/lib/accounts";
 
 describe("todayInChicago", () => {
@@ -42,5 +42,20 @@ describe("dueDates", () => {
   });
   it("R6 waived kickoff schedules plan from the waive date", () => {
     expect(dueDates(waived, "2026-11-25").plan).toBe("2026-11-21")
+  });
+});
+
+describe("daysOverdue", () => {
+  it("14 days late", () => {
+    expect(daysOverdue("2026-11-11", "2026-11-25")).toBe(14);
+  });
+  it("due today is 0", () => {
+    expect(daysOverdue("2026-11-25", "2026-11-25")).toBe(0);
+  });
+  it("not due yet is negative", () => {
+    expect(daysOverdue("2026-11-30", "2026-11-25")).toBe(-5);
+  });
+  it("counts across a month end", () => {
+    expect(daysOverdue("2026-11-28", "2026-12-02")).toBe(4);
   });
 });

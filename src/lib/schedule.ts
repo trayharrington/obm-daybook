@@ -28,10 +28,18 @@ export function todayInChicago(now: Date): string {
     day: "2-digit",
   }).format(now)
 }
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function parseYMD (formattedDate: string ): [number, number, number] {
+  return formattedDate.split("-").map(Number) as [number, number, number];
+}
+function toUtcMs(date: string): number {
+  const [year, month, day] = parseYMD(date);
+  return Date.UTC(year, month -1, day);
+}
 export function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const updatedDate = new Date(Date.UTC(year, month - 1, day + days));
-  return updatedDate.toISOString().slice(0, 10);
+  return new Date(toUtcMs(date) + days * MS_PER_DAY).toISOString().slice(0,10);
 }
 
 export function dueDates(account: Account, today: string): DueDates {
@@ -60,4 +68,8 @@ export function dueDates(account: Account, today: string): DueDates {
     tools: tools,
     handoff: handoff
  }
+}
+
+export function daysOverdue(dueDate: string, today: string): number {
+  return Math.round(((toUtcMs(today) - toUtcMs(dueDate)) / MS_PER_DAY));
 }
