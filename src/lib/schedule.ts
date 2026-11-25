@@ -54,12 +54,10 @@ export function dueDates(account: Account, today: string): DueDates {
     ? addDays(account.toolsSharedOn, defaultRules.handoffPostToolsDays)
     : null;
 
-  const dates = {
+  return {
     welcome: account.startDate,
     plan: plan,
     tools: tools,
     handoff: handoff
  }
-
- return dates
 }
