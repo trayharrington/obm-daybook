@@ -21,6 +21,8 @@ export type DueDates = {
   handoff: string | null;    // T6
 }
 
+export type OpenTouchpoint = { name: string; daysOverdue: number };
+
 type Health = "green" | "yellow" | "red";
 
 export function todayInChicago(now: Date): string {
@@ -45,7 +47,7 @@ export function addDays(date: string, days: number): string {
   return new Date(toUtcMs(date) + days * MS_PER_DAY).toISOString().slice(0,10);
 }
 
-export function dueDates(account: Account, today: string): DueDates {
+export function calculateDueDates(account: Account, today: string): DueDates {
   let plan: string | null = null;
 
   // Calculate plan
@@ -73,7 +75,7 @@ export function dueDates(account: Account, today: string): DueDates {
  }
 }
 
-export function daysOverdue(dueDate: string, today: string): number {
+export function calculateDaysOverdue(dueDate: string, today: string): number {
   return Math.round(((toUtcMs(today) - toUtcMs(dueDate)) / MS_PER_DAY));
 }
 
@@ -85,4 +87,25 @@ export function healthFor(daysOverdue: number): Health {
   }else {
     return "green";
   }
+}
+
+export function openTouchpoints(account: Account, today: string): OpenTouchpoint[] {
+  const due = calculateDueDates(account, today);
+
+  const touchpoints = [
+    { name: "T1 Welcome",               dueOn: due.welcome, doneOn: account.welcomeSentOn },
+    { name: "T4 Plan and next steps",   dueOn: due.plan,    doneOn: account.planSharedOn },
+    { name: "T5 Tools and walkthrough", dueOn: due.tools,   doneOn: account.toolsSharedOn },
+    { name: "T6 Support handoff",       dueOn: due.handoff, doneOn: account.handoffSentOn },
+  ];
+
+  const result: OpenTouchpoint[] = [];
+  for (const tp of touchpoints) {
+    if (!tp.dueOn || tp.doneOn !== null) continue; // not scheduled, or already done
+    const daysOverdue = calculateDaysOverdue(tp.dueOn, today);
+      if (daysOverdue >=0 ) {
+      result.push({ name: tp.name, daysOverdue });
+    }
+  }
+  return result;
 }
