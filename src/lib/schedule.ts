@@ -89,6 +89,12 @@ export function healthFor(daysOverdue: number): Health {
   }
 }
 
+export function healthLabel(health: Health, daysOverdue: number): string {
+  const label = health[0].toUpperCase() + health.slice(1);
+  if (health === "green") return label;
+  const unit = daysOverdue === 1 ? "day" : "days";
+  return `${label} · ${daysOverdue} ${unit} overdue`;
+}
 export function openTouchpoints(account: Account, today: string): OpenTouchpoint[] {
   const due = calculateDueDates(account, today);
 

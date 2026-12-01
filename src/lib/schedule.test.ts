@@ -5,6 +5,7 @@ import {
   calculateDueDates,
   calculateDaysOverdue,
   healthFor,
+  healthLabel,
   openTouchpoints
 } from "@/lib/schedule";
 import {getAccountById} from "@/lib/accounts";
@@ -109,4 +110,19 @@ describe("openTouchpoints", () => {
       { name: "T4 Plan and next steps", daysOverdue: 14 }
     ])
   });
+});
+
+describe("healthLabel", () => {
+  it("R14 red health displays the correct message", () => {
+    expect(healthLabel("red", 19)).toBe("Red · 19 days overdue");
+  });
+  it("R14 yellow health displays the correct message", () => {
+    expect(healthLabel("yellow", 2)).toBe("Yellow · 2 days overdue");
+  });
+  it("R14 yellow health displays the correct message when singular", () => {
+    expect(healthLabel("yellow", 1)).toBe("Yellow · 1 day overdue");
+  })
+  it("R14 green health displays the correct message", () => {
+    expect(healthLabel("green", 0)).toBe("Green");
+  })
 });
