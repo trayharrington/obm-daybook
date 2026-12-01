@@ -1,0 +1,6 @@
+# Specs, skills, and templates keep their hand-written formatting
+specs/
+.claude/
+scripts/
+*.md
+*.html

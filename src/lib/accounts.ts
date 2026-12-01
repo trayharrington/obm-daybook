@@ -1,4 +1,4 @@
-import { addDays, todayInChicago } from "@/lib/schedule"
+import { addDays, todayInChicago } from "@/lib/schedule";
 
 export type Contact = {
   name: string;
@@ -31,10 +31,12 @@ export const accounts: Account[] = [
   {
     id: "a1b2c3",
     accountName: "Prairie Oak Bakery",
-    owner: {name: "Dana Whitfield", email: "dana@prairieoak.example.com"},
+    owner: { name: "Dana Whitfield", email: "dana@prairieoak.example.com" },
     planSize: "Small",
     customerType: "new_business",
-    authorizedContacts: [{name: "Sam Ortiz", email: "sam@prairieoak.example.com"}],
+    authorizedContacts: [
+      { name: "Sam Ortiz", email: "sam@prairieoak.example.com" },
+    ],
     startDate: "2026-11-02",
     welcomeSentOn: "2026-11-02",
     remindersSentOn: [],
@@ -46,19 +48,18 @@ export const accounts: Account[] = [
     checkInsSentOn: [],
     planSharedOn: null,
     toolsSharedOn: null,
-    handoffSentOn: null
+    handoffSentOn: null,
   },
   {
     id: "a2b3c4",
     accountName: "Green Family Farms",
-    owner: {name: "Billiam Green", email: "bill@greenfamily.example.com"},
+    owner: { name: "Billiam Green", email: "bill@greenfamily.example.com" },
     planSize: "Medium",
     customerType: "new_business",
-    authorizedContacts:
-      [
-        {name: "Cricket Green", email: "cricket@greenfamily.example.com"},
-        {name: "Tilly Green", email: "till@greenfamily.example.com"}
-      ],
+    authorizedContacts: [
+      { name: "Cricket Green", email: "cricket@greenfamily.example.com" },
+      { name: "Tilly Green", email: "till@greenfamily.example.com" },
+    ],
     startDate: "2026-11-15",
     welcomeSentOn: "2026-11-15",
     remindersSentOn: [],
@@ -70,15 +71,20 @@ export const accounts: Account[] = [
     checkInsSentOn: [],
     planSharedOn: null,
     toolsSharedOn: null,
-    handoffSentOn: null
+    handoffSentOn: null,
   },
   {
     id: "a3b4c5",
     accountName: "Alamo Construction",
-    owner: {name: "Brandon Cobb", email: "bcobb@alamoconstruction.example.com"},
+    owner: {
+      name: "Brandon Cobb",
+      email: "bcobb@alamoconstruction.example.com",
+    },
     planSize: "Large",
     customerType: "new_business",
-    authorizedContacts: [{name: "James Little", email: "jlittle@alamoconstruction.example.com"}],
+    authorizedContacts: [
+      { name: "James Little", email: "jlittle@alamoconstruction.example.com" },
+    ],
     startDate: daysAgo(0),
     welcomeSentOn: null,
     remindersSentOn: [],
@@ -115,7 +121,10 @@ export const accounts: Account[] = [
   {
     id: "a5b6c7",
     accountName: "Starlight Financial",
-    owner: { name: "Jeanette Woodsbury", email: "jwoodsbury@starlight.example.com" },
+    owner: {
+      name: "Jeanette Woodsbury",
+      email: "jwoodsbury@starlight.example.com",
+    },
     planSize: "Medium",
     customerType: "new_business",
     authorizedContacts: [],
@@ -132,7 +141,7 @@ export const accounts: Account[] = [
     toolsSharedOn: daysAgo(7),
     handoffSentOn: null,
   },
-]
+];
 export function getAccounts(): Account[] {
   return accounts;
 }
@@ -141,6 +150,5 @@ export function addAccount(account: Account): void {
   accounts.push(account);
 }
 export function getAccountById(id: string): Account | undefined {
-  return accounts.find(account => account.id === id);
+  return accounts.find((account) => account.id === id);
 }
-
