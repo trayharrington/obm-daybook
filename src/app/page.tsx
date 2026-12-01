@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { getAccounts } from "@/lib/accounts";
-import { openTouchpoints, healthFor, Health, todayInChicago } from "@/lib/schedule";
+import { openTouchpoints, healthFor, healthLabel, Health, todayInChicago } from "@/lib/schedule";
 
 export default async function DueToday() {
   await connection(); // render per request, so "today" is really today
@@ -21,7 +21,13 @@ export default async function DueToday() {
         health
       });
     }
+    rows.sort((a, b) => b.daysOverdue - a.daysOverdue || a.accountName.localeCompare(b.accountName));
   }
+const healthStyles: Record<Health, string> = {
+    red: "bg-red-100 text-red-800",
+    yellow: "bg-amber-100 text-amber-800",
+    green: "bg-green-100 text-green-800",
+};
 
   return (
     <main className="mx-auto max-w-3xl p-8">
@@ -31,16 +37,21 @@ export default async function DueToday() {
       <table className="mt-6 w-full text-left">
         <thead>
         <tr>
-          <th>Account</th><th>Touchpoint</th><th>Days overdue</th><th>Health</th>
+          <th>Account</th><th>Touchpoint</th>
+          <th className="py-2 px-6 font-medium text-center">Days overdue</th><th>Health</th>
         </tr>
         </thead>
         <tbody>
         {rows.map((row) => (
-          <tr key={row.accountName + row.touchpoint}>
-            <td>{row.accountName}</td>
-            <td>{row.touchpoint}</td>
-            <td>{row.daysOverdue}</td>
-            <td>{row.health}</td>
+          <tr key={row.accountName + row.touchpoint} className="border-b border-zinc-200">
+            <td className="py-3 pr-4 font-medium">{row.accountName}</td>
+            <td className="py-3 pr-4">{row.touchpoint}</td>
+            <td className="py-3 px-6 text-center tabular-nums">{row.daysOverdue}</td>
+            <td className="py-3">
+              <span className={`rounded-full px-2.5 py-1 text-sm ${healthStyles[row.health]}`}>
+                {healthLabel(row.health, row.daysOverdue)}
+              </span>
+            </td>
           </tr>
         ))}
         </tbody>

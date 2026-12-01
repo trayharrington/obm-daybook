@@ -1,3 +1,5 @@
+import { addDays, todayInChicago } from "@/lib/schedule"
+
 export type Contact = {
   name: string;
   email: string;
@@ -24,6 +26,7 @@ export type Account = {
   checkInsSentOn: string[];
 };
 
+const daysAgo = (n: number) => addDays(todayInChicago(new Date()), -n);
 export const accounts: Account[] = [
   {
     id: "a1b2c3",
@@ -68,7 +71,67 @@ export const accounts: Account[] = [
     planSharedOn: null,
     toolsSharedOn: null,
     handoffSentOn: null
-  }
+  },
+  {
+    id: "a3b4c5",
+    accountName: "Alamo Construction",
+    owner: {name: "Brandon Cobb", email: "bcobb@alamoconstruction.example.com"},
+    planSize: "Large",
+    customerType: "new_business",
+    authorizedContacts: [{name: "James Little", email: "jlittle@alamoconstruction.example.com"}],
+    startDate: daysAgo(0),
+    welcomeSentOn: null,
+    remindersSentOn: [],
+    kickoffBookedOn: null,
+    kickoffCallOn: null,
+    kickoffOutcome: null,
+    kickoffWaivedOn: null,
+    rescheduleOutreachSentOn: null,
+    checkInsSentOn: [],
+    planSharedOn: null,
+    toolsSharedOn: null,
+    handoffSentOn: null,
+  },
+  {
+    id: "a4b5c6",
+    accountName: "Riverbend Dental",
+    owner: { name: "Priya Nair", email: "priya@riverbend.example.com" },
+    planSize: "Medium",
+    customerType: "new_business",
+    authorizedContacts: [],
+    startDate: daysAgo(20),
+    welcomeSentOn: daysAgo(20),
+    remindersSentOn: [],
+    kickoffBookedOn: daysAgo(18),
+    kickoffCallOn: daysAgo(10),
+    kickoffOutcome: "held",
+    kickoffWaivedOn: null,
+    rescheduleOutreachSentOn: null,
+    checkInsSentOn: [],
+    planSharedOn: daysAgo(9),
+    toolsSharedOn: null,
+    handoffSentOn: null,
+  },
+  {
+    id: "a5b6c7",
+    accountName: "Starlight Financial",
+    owner: { name: "Jeanette Woodsbury", email: "jwoodsbury@starlight.example.com" },
+    planSize: "Medium",
+    customerType: "new_business",
+    authorizedContacts: [],
+    startDate: daysAgo(25),
+    welcomeSentOn: daysAgo(25),
+    remindersSentOn: [],
+    kickoffBookedOn: daysAgo(23),
+    kickoffCallOn: daysAgo(17),
+    kickoffOutcome: "held",
+    kickoffWaivedOn: null,
+    rescheduleOutreachSentOn: null,
+    checkInsSentOn: [],
+    planSharedOn: daysAgo(16),
+    toolsSharedOn: daysAgo(7),
+    handoffSentOn: null,
+  },
 ]
 export function getAccounts(): Account[] {
   return accounts;
