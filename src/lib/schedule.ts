@@ -23,7 +23,7 @@ export type DueDates = {
 
 export type OpenTouchpoint = { name: string; daysOverdue: number };
 
-type Health = "green" | "yellow" | "red";
+export type Health = "green" | "yellow" | "red";
 
 export function todayInChicago(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
