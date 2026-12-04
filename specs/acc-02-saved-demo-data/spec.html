@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACC-02 Saved per-visitor demo data — spec</title>
+<style>
+  :root {
+    --ink:#14171a; --dim:#5b646d; --faint:#8b949c; --line:#e2e5e8; --paper:#fcfcfb; --card:#fff;
+    --accent:#0f7b6c; --accent-soft:#e8f4f1; --warn:#8a5b00; --warn-soft:#fdf3e2; --stop:#a33; --stop-soft:#fdeceb;
+    --codebg:#f1f3f4; --track:#eef1f2; --svgtext:#14171a; --svgdim:#5b646d; --svgnode:#ffffff; --svgstroke:#c8ced3;
+    --svgline:#5b646d; --svgbadge:#e8f4f1;
+    --r:10px; --maxw:60rem;
+    --fd:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --fm:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink:#e6edf3; --dim:#9aa4ad; --faint:#7d8790; --line:#2c3439; --paper:#0f1416; --card:#161c1f;
+      --accent:#5fc7b3; --accent-soft:#15302b; --warn:#e6b65c; --warn-soft:#2e2612; --stop:#f08a8a; --stop-soft:#3a1f1f;
+      --codebg:#222b30; --track:#242c31; --svgtext:#e6edf3; --svgdim:#9aa4ad; --svgnode:#161c1f; --svgstroke:#4a555c;
+      --svgline:#9aa4ad; --svgbadge:#15302b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink:#e6edf3; --dim:#9aa4ad; --faint:#7d8790; --line:#2c3439; --paper:#0f1416; --card:#161c1f;
+    --accent:#5fc7b3; --accent-soft:#15302b; --warn:#e6b65c; --warn-soft:#2e2612; --stop:#f08a8a; --stop-soft:#3a1f1f;
+    --codebg:#222b30; --track:#242c31; --svgtext:#e6edf3; --svgdim:#9aa4ad; --svgnode:#161c1f; --svgstroke:#4a555c;
+    --svgline:#9aa4ad; --svgbadge:#15302b;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.65 var(--fd);color:var(--ink);background:var(--paper);padding:32px 16px 72px}
+  .wrap{max-width:var(--maxw);margin:0 auto}
+  /* ---- header chrome ---- */
+  .hdr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;font-size:.78rem;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:14px}
+  .hdr b{color:var(--ink)}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:.08em .7em;font-size:.72rem;background:var(--card);color:var(--ink)}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .phase{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+  .depth{font-size:.8rem;color:var(--dim);margin-top:10px}
+  h1{font-size:1.9rem;letter-spacing:-.02em;line-height:1.2;margin:22px 0 6px}
+  .sub{color:var(--dim);margin-bottom:26px}
+  /* ---- triad: the first viewport ---- */
+  .triad{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 26px}
+  .triad div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+  .triad h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:6px}
+  .triad p{font-size:.94rem;line-height:1.5}
+  .readme{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:6px;padding:14px 18px;margin-bottom:34px}
+  .readme h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:8px}
+  .readme ul{padding-left:1.1rem} .readme li{margin:.25rem 0}
+  /* ---- sections ---- */
+  section{margin:40px 0}
+  h2.sec{font-size:1.15rem;letter-spacing:-.01em;margin-bottom:4px}
+  .take{font-size:1.02rem;font-weight:500;color:var(--ink);margin-bottom:14px}
+  .tblwrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;background:var(--card)}
+  th,td{text-align:left;padding:.5rem .65rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+  code{font-family:var(--fm);font-size:.85em;background:var(--codebg);padding:.1em .35em;border-radius:4px}
+  .cov{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;font-size:.92rem}
+  .card.chosen{border-left:3px solid var(--accent)} .card.rejected{border-left:3px solid var(--line);color:var(--dim)}
+  .card b{display:block;margin-bottom:4px;color:var(--ink)}
+  .card pre{margin:8px 0 0;white-space:pre-wrap;font:12.5px/1.55 var(--fm);color:var(--ink)}
+  .card .hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+  .rid{display:inline-block;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);border-radius:99px;font-size:.72rem;font-weight:700;padding:.05em .6em}
+  .pri{display:inline-block;border:1px solid var(--line);border-radius:99px;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;padding:.05em .55em;color:var(--dim)}
+  .pri.should{color:var(--warn);border-color:var(--warn)}
+  details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:10px 0}
+  details > p, details > ul, details > ol, details > .tblwrap, details > .score, details > .mini{margin-top:10px}
+  summary{cursor:pointer;font-weight:600;font-size:.9rem}
+  details ul{padding-left:1.1rem;font-size:.9rem} details li{margin:.3rem 0}
+  .callout{background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:6px;padding:12px 16px;margin:12px 0;font-size:.9rem}
+  .callout.stop{background:var(--stop-soft);border-left-color:var(--stop)}
+  .sev{display:inline-block;border-radius:99px;padding:.05em .6em;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-right:6px;border:1px solid var(--line)}
+  .sev.high{background:var(--stop-soft);color:var(--stop);border-color:var(--stop)}
+  .owner{font-size:.78rem;color:var(--dim)}
+  /* figure + diagrams */
+  figure{margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  figcaption{font-size:.82rem;color:var(--dim);margin-top:10px}
+  .diag{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .diag svg{display:block;width:100%;height:auto}
+  .diag.seq svg{min-width:820px}
+  .diag.graph svg{min-width:760px}
+  .dg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .dg .n{fill:var(--svgnode);stroke:var(--svgstroke);stroke-width:1.2}
+  .dg .t{fill:var(--svgtext);font-size:13px;font-weight:600;text-anchor:middle}
+  .dg .t12{font-size:12px}
+  .dg .s{fill:var(--svgdim);font-size:11px;text-anchor:middle}
+  .dg .e{fill:none;stroke:var(--svgline);stroke-width:1.6}
+  .dg .e.d{stroke-dasharray:5 4}
+  .dg .ah{fill:var(--svgline)}
+  .dg .bd{fill:none;stroke:var(--svgdim);stroke-width:1.2;stroke-dasharray:5 4}
+  .dg .ll{fill:none;stroke:var(--svgstroke);stroke-width:1.2;stroke-dasharray:4 4}
+  .dg .b{fill:var(--svgbadge);stroke:var(--accent);stroke-width:1}
+  .dg .bt{fill:var(--accent);font-size:10px;font-weight:700;text-anchor:middle}
+  .dg .q{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1}
+  .dg .qt{fill:var(--warn);font-size:10px;font-weight:700;text-anchor:middle}
+  /* before / after panel (diagram 3) */
+  .ba{display:grid;grid-template-columns:auto 1fr 1fr;gap:0;font:13px/1.6 var(--fm);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;background:var(--card)}
+  .ba > div{padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .ba > .h{font:600 .68rem/1.6 var(--fd);text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+  .ba > .f{color:var(--dim)}
+  .ba > .ar{color:var(--accent);text-align:center;padding:7px 6px}
+  .ba > .dv{grid-column:1 / -1;border-bottom:0;font-size:12.5px;color:var(--ink);background:var(--codebg)}
+  /* checklist (open questions) */
+  .check{list-style:none;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+  .check li{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--line);font-size:.9rem}
+  .check li:last-child{border-bottom:0}
+  .check li::before{content:"";flex:0 0 15px;height:15px;margin-top:3px;border:1.5px solid var(--faint);border-radius:4px}
+  .check li.done::before{background:var(--accent);border-color:var(--accent);content:"✓";color:#fff;font-size:11px;line-height:13px;text-align:center}
+  .check .meta{color:var(--dim);font-size:.8rem;display:block;margin-top:2px}
+  .check .blocks{color:var(--stop);font-weight:600}
+  /* worked data example */
+  .data{background:#0f1416;color:#e6edf3;border-radius:var(--r);padding:14px 16px;font:13px/1.6 var(--fm);overflow-x:auto;margin:10px 0}
+  .data .lab{display:block;color:#7fd6c4;font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px;font-family:var(--fd)}
+  .data pre{margin:0;white-space:pre}
+  .reqs{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-top:10px}
+  .reqs pre{margin:0;white-space:pre-wrap;font:12.5px/1.6 var(--fm);color:var(--ink)}
+  .mini{font-size:.8rem;color:var(--dim)}
+  /* review scorecard */
+  .score{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 0;margin:10px 0}
+  .score .row{display:grid;grid-template-columns:14rem 3.5rem 1fr;gap:10px;align-items:center;padding:8px 16px;font-size:.88rem;border-bottom:1px solid var(--line)}
+  .score .row:last-child{border-bottom:0}
+  .score small{display:block;color:var(--dim);font-size:.76rem;line-height:1.35}
+  .score .bar{height:7px;border-radius:99px;background:var(--track);overflow:hidden}
+  .score .bar i{display:block;height:100%;background:var(--accent)}
+  .score .total{font-weight:700}
+  @media(max-width:640px){
+    .score .row{grid-template-columns:1fr auto}
+    .score .row .bar{grid-column:1/-1;order:3}
+  }
+  .verdict{display:inline-block;border-radius:99px;padding:.15em .8em;font-size:.72rem;font-weight:700;letter-spacing:.06em}
+  .verdict.ship{background:var(--accent-soft);color:var(--accent)}
+  .verdict.revise{background:var(--warn-soft);color:var(--warn)}
+  .verdict.block{background:var(--stop-soft);color:var(--stop)}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hdr">
+    <span><b>ACC-02 Saved per-visitor demo data</b></span>
+    <span>v0.4</span><span>2026-12-04</span><span>Owner: Tray</span>
+    <span class="chip on">approved</span><span>(owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 must be answered before implementation)</span>
+    <span class="chip">depth: md_html</span>
+  </div>
+  <p class="depth">Depth reason: md_html because the spec carries a data migration and a per-visitor data flow (owner's choice on 2026-12-04; triage was fallback and suggested md).</p>
+
+  <h1>ACC-02 Saved per-visitor demo data</h1>
+  <p class="sub">Spec v0.4 for saving the demo's accounts in Postgres with a private sandbox per visitor. Builds on ACC-01 v0.4. Next: ACC-03 (accounts board, timeline, marking touchpoints sent, add-account form).</p>
+
+  <div class="triad">
+    <div><h2>What this solves</h2><p>The live demo can't remember anything, and every visitor would share one set of data.</p></div>
+    <div><h2>How it solves it</h2><p>Accounts move into Postgres, and each visitor gets a private sandbox, a dated copy of the demo accounts, tracked by a cookie.</p></div>
+    <div><h2>How we prove it</h2><p>21 requirements, each bound to a test, command, review or walkthrough across three seams.</p></div>
+  </div>
+
+  <div class="readme">
+    <h2>30-second read</h2>
+    <ul>
+      <li>A visitor's first page visit creates a private sandbox: a copy of the demo accounts with every date shifted so the demo looks the same on any day.</li>
+      <li>Only a page visit creates a sandbox. An API call with no live sandbox gets 401 and creates nothing.</li>
+      <li>Every database query names its sandbox, so one visitor cannot see or change another visitor's accounts.</li>
+      <li>A daily cleanup deletes sandboxes nobody has visited for 7 days, with their accounts and contacts.</li>
+      <li>Q1 must be answered before implementation starts.</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2 class="sec">Review</h2>
+    <p class="take">Two review rounds scored the spec 19/30 and 22/30, both REVISE; the owner accepted v0.3 after round 2, without a re-score.</p>
+    <div class="score">
+      <div class="row"><span>Status</span><span></span><span><span class="chip on">approved</span> (owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 must be answered before implementation)</span></div>
+    </div>
+    <details open>
+      <summary>Round 2 scorecard · 22/30 · REVISE</summary>
+      <p class="mini" style="margin-top:10px">Round 2 (same reviewer, 2026-12-04), on v0.2</p>
+      <div class="score">
+        <div class="row"><span>Context completeness<small>Environment, dev database, deploy order and test database covered; preview databases still open (Q11)</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span>Requirement testability<small>Every R bound; the constant-time clause and the deletion race lacked a method</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span>Readiness<small>Q1, Q3, Q8 still block, each with a default and a fallback</small></span><span>3/5</span><span class="bar"><i style="width:60%"></i></span></div>
+        <div class="row"><span>Implementation confidence<small>D11 and D12 decide the shape; the pre-render hand-off is unconfirmed</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span>Risk coverage<small>Dropping the global cap left total growth unbounded</small></span><span>3/5</span><span class="bar"><i style="width:60%"></i></span></div>
+        <div class="row"><span>Decision traceability<small>D12, D13 name alternatives and reasons</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span class="total">Total</span><span class="total">22/30</span><span><span class="verdict revise">REVISE</span> <span class="chip">last allowed round</span></span></div>
+      </div>
+      <p>Round 1 re-check: F1-F3, F5, F7, F9, F11-F14 verified fixed (seed dates recomputed and matched); F4 partly (Q8 open, with fallback); F8 and F10 lacked a named test → fixed in v0.3 (R4 second test, R6 test method).</p>
+      <p style="margin-top:10px"><b>Findings:</b> F15 major total sandboxes unbounded, spoofable address header → fixed in v0.3 (R19, D8 amendment, Q10, Q12; owner chose a live-sandbox ceiling) · F16 minor malformed API cookie → fixed (R4) · F17 minor caps and cleanup need an injectable clock → fixed (seam table) · F18 minor constant-time clause unobservable → fixed (R16 bound to review) · F19 minor unset salt → fixed (R20) · F20 minor R11 wording vs its test → fixed (R11).</p>
+    </details>
+    <details>
+      <summary>Round 1 scorecard · 19/30 · REVISE</summary>
+      <p class="mini" style="margin-top:10px">Round 1 (fresh-context reviewer, 2026-12-04), on v0.1</p>
+      <div class="score">
+        <div class="row"><span>Context completeness<small>Missing environment variables, local and preview databases, test database</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span>Requirement testability<small>Page half of the outage requirement, "new connection", cookie renewal and "Secure in production" lacked a defined check</small></span><span>3/5</span><span class="bar"><i style="width:60%"></i></span></div>
+        <div class="row"><span>Readiness<small>Q1, Q3, Q8 blocked a fresh session; Q8 decided where the first visit runs</small></span><span>2/5</span><span class="bar"><i style="width:40%"></i></span></div>
+        <div class="row"><span>Implementation confidence<small>Cookie issuance, first-visit races, handler testability unresolved</small></span><span>3/5</span><span class="bar"><i style="width:60%"></i></span></div>
+        <div class="row"><span>Risk coverage<small>Malformed ids, cleanup racing a request, missing secret, rollback absent</small></span><span>3/5</span><span class="bar"><i style="width:60%"></i></span></div>
+        <div class="row"><span>Decision traceability<small>D9 claimed ACC-01 tests keep expectations; they could not</small></span><span>4/5</span><span class="bar"><i style="width:80%"></i></span></div>
+        <div class="row"><span class="total">Total</span><span class="total">19/30</span><span><span class="verdict revise">REVISE</span></span></div>
+      </div>
+      <p><b>Findings:</b> F1 major ACC-01 tests depend on seed ids → fixed (D6, D9, How we prove it) · F2 major fake tickets keyed by seed ids → fixed (R5, D13) · F3 major malformed id becomes a 500 → fixed (R3, R9, D7) · F4 major cookie seam untestable, pages cannot set cookies → fixed (D12, Q8) · F5 major first-visit race → fixed (R1, R4, D12) · F6 major global cap is a one-line lockout → fixed (R14, D8; owner chose a per-address cap) · F7 major cleanup secret gaps → fixed (R16) · F8 major cleanup racing a request → fixed (R4) · F9 minor contact order → fixed (R11, position column) · F10 minor outage checks and all-or-nothing copy → fixed (R6, R17 checks) · F11 minor relative-date accounts unspecified → fixed (Data examples) · F12 minor "Secure in production" → fixed (R1: whenever https; Q11) · F13 minor environments and deploy order → fixed (How we prove it, D10) · F14 minor 409 for a quota → fixed (R13: 403, owner).</p>
+    </details>
+    <p style="margin-top:14px">v0.3 is not re-scored; the owner accepted it on 2026-12-04. The v0.4 Q8 amendment (redirect through a start route, R21) was approved by the owner without a review round. Q3 was answered by a test. Q1 must be answered before implementation.</p>
+  </section>
+
+  <section>
+    <h2 class="sec">How we prove it</h2>
+    <p class="take">Three seams sit below the UI, and each of the 21 requirements is bound to a test, command, review or walkthrough.</p>
+    <div class="tblwrap">
+    <table>
+      <tr><th>Seam</th><th>What it pins</th><th>Kind</th></tr>
+      <tr><td>Seed module (pure, no I/O): <code>shiftSeed(seed, referenceDate, today)</code></td><td>every date moves by the same number of days; the fixed fixtures stay fixed</td><td>test</td></tr>
+      <tr><td>Data access module: every query function takes <code>sandboxId</code> as its required first argument, and every time-based function (caps, cleanup) takes the current time as an argument instead of reading the clock (F17); tests run against a real Postgres engine, not mocks (Q3), with each test starting from empty tables</td><td>isolation, saving, limits, cleanup, all-or-nothing writes, migrations</td><td>test, command</td></tr>
+      <tr><td>Route handlers (including the sandbox start route) and the cookie check, called directly with a <code>Request</code> whose <code>Cookie</code> header carries (or lacks) the sandbox id; cookies are read from the request and set on the returned <code>Response</code> (D12)</td><td>cookie issue and renewal, redirects, 401 without a sandbox, 404 for other sandboxes and malformed ids, 503 when the database is down</td><td>test</td></tr>
+    </table>
+    </div>
+    <p class="mini" style="margin-top:14px">Environment (F13): <code>DATABASE_URL</code> (hosted database), <code>CLEANUP_SECRET</code>, <code>ADDRESS_HASH_SALT</code>. Tests need none of them: they use an in-process database (Q3). Local development points <code>DATABASE_URL</code> at a separate development database, never production. Migrations are additive only and run with <code>npm run db:migrate</code> against production before the deploy that needs them, so the previous deploy keeps working if a release is rolled back.</p>
+    <p class="mini" style="margin-top:10px">Existing tests (F1): <code>src/lib/schedule.test.ts</code> imports the fixed seed fixtures directly instead of calling the data access module. ACC-01's API tests keep their names and expectations but first create a sandbox, send its cookie, and read ids from that sandbox's list instead of using <code>a1b2c3</code>.</p>
+    <details>
+      <summary>Which check proves each requirement (21 rows)</summary>
+      <div class="tblwrap">
+      <table>
+        <tr><th>R-ID</th><th>Check</th><th>Evidence target</th></tr>
+        <tr><td><span class="rid">R1</span></td><td>test</td><td><code>src/app/sandbox/start/route.test.ts</code> · "R1 start route creates a sandbox, sets the cookie and redirects back"; <code>src/proxy.test.ts</code> · "R1 page visit without a cookie redirects to the start route"</td></tr>
+        <tr><td><span class="rid">R2</span></td><td>test</td><td><code>src/proxy.test.ts</code> · "R2 page visit with a cookie renews it"; <code>src/lib/sandbox.test.ts</code> · "R2 resolving a sandbox updates its last visit"</td></tr>
+        <tr><td><span class="rid">R3</span></td><td>test</td><td><code>src/lib/sandbox.test.ts</code> · "R3 unknown sandbox sends the page to the start route"</td></tr>
+        <tr><td><span class="rid">R4</span></td><td>test</td><td><code>src/app/api/accounts/route.test.ts</code> · "R4 API call without a live sandbox is 401" (no cookie, malformed cookie, unknown id); "R4 create in a sandbox deleted mid-request is 401" (delete the sandbox between resolving it and inserting)</td></tr>
+        <tr><td><span class="rid">R5</span></td><td>test</td><td><code>src/lib/seed.test.ts</code> · "R5 shiftSeed moves every date by the same offset"</td></tr>
+        <tr><td><span class="rid">R6</span></td><td>test</td><td><code>src/lib/db/sandboxes.test.ts</code> · "R6 seed copy is all or nothing" (the copy function takes the seed list as an argument; the test passes a list whose last account violates a column rule)</td></tr>
+        <tr><td><span class="rid">R7</span></td><td>test</td><td><code>src/app/api/accounts/route.test.ts</code> · "R7 list shows only the caller's sandbox"</td></tr>
+        <tr><td><span class="rid">R8</span></td><td>test</td><td><code>src/app/api/accounts/[id]/route.test.ts</code> · "R8 another sandbox's account is 404"</td></tr>
+        <tr><td><span class="rid">R9</span></td><td>test</td><td><code>src/app/api/accounts/[id]/route.test.ts</code> · "R9 malformed id is 404 without a query"</td></tr>
+        <tr><td><span class="rid">R10</span></td><td>test</td><td><code>src/app/api/accounts/route.test.ts</code> · "R10 create lands in the caller's sandbox only"</td></tr>
+        <tr><td><span class="rid">R11</span></td><td>test</td><td><code>src/lib/db/accounts.test.ts</code> · "R11 saved account reads back identically"</td></tr>
+        <tr><td><span class="rid">R12</span></td><td>walkthrough</td><td><code>specs/acc-02-saved-demo-data/evidence/two-browsers.png</code> (two browsers, two sandboxes; one adds an account and only its Due today list changes)</td></tr>
+        <tr><td><span class="rid">R13</span></td><td>test</td><td><code>src/app/api/accounts/route.test.ts</code> · "R13 account limit returns 403"</td></tr>
+        <tr><td><span class="rid">R14</span></td><td>test</td><td><code>src/lib/sandbox.test.ts</code> · "R14 one address is capped at 20 new sandboxes an hour"</td></tr>
+        <tr><td><span class="rid">R15</span></td><td>test</td><td><code>src/lib/db/cleanup.test.ts</code> · "R15 cleanup deletes only sandboxes idle over 7 days"</td></tr>
+        <tr><td><span class="rid">R16</span></td><td>test + review</td><td><code>src/app/api/cleanup/route.test.ts</code> · "R16 cleanup rejects a missing or wrong secret" (secret unset, empty, wrong, missing header); review: the comparison uses <code>crypto.timingSafeEqual</code> (F18)</td></tr>
+        <tr><td><span class="rid">R17</span></td><td>test + walkthrough</td><td><code>src/app/api/accounts/route.test.ts</code> · "R17 database down returns 503" (a connection to an unreachable address with a short timeout); page message: <code>specs/acc-02-saved-demo-data/evidence/db-down.png</code></td></tr>
+        <tr><td><span class="rid">R18</span></td><td>command</td><td><code>npm run db:migrate</code> run twice against an empty database: the first run creates every table, the second applies nothing</td></tr>
+        <tr><td><span class="rid">R19</span></td><td>test</td><td><code>src/lib/sandbox.test.ts</code> · "R19 no new sandbox at 2,000 live sandboxes"</td></tr>
+        <tr><td><span class="rid">R20</span></td><td>test</td><td><code>src/lib/sandbox.test.ts</code> · "R20 unset address salt refuses new sandboxes"</td></tr>
+        <tr><td><span class="rid">R21</span></td><td>test</td><td><code>src/proxy.test.ts</code> · "R21 returning from the start route without a cookie shows the cookies message"</td></tr>
+      </table>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="sec">Requirements</h2>
+    <p class="take">Twenty-one requirements: nineteen are must, and R13 and R14 are should.</p>
+    <p class="cov" aria-label="Requirement coverage">
+      <span class="chip on">R1</span><span class="chip on">R2</span><span class="chip on">R3</span><span class="chip on">R4</span><span class="chip on">R5</span><span class="chip on">R6</span><span class="chip on">R7</span><span class="chip on">R8</span><span class="chip on">R9</span><span class="chip on">R10</span><span class="chip on">R11</span><span class="chip on">R12</span><span class="chip on">R13</span><span class="chip on">R14</span><span class="chip on">R15</span><span class="chip on">R16</span><span class="chip on">R17</span><span class="chip on">R18</span><span class="chip on">R19</span><span class="chip on">R20</span><span class="chip on">R21</span>
+    </p>
+    <div class="cards" style="margin-top:14px">
+      <div class="card"><div class="hd"><span class="rid">R1</span><span class="pri">must</span></div><b>First page visit creates a sandbox</b><pre>When a browser requests a page (not an /api route)
+If   it carries no daybook_sandbox cookie
+Then the browser is redirected to the sandbox start route, which creates a
+     sandbox, copies the seed accounts into it (R5, R6), sets a
+     daybook_sandbox cookie holding the sandbox id (HttpOnly, SameSite=Lax,
+     Path=/, Max-Age 7 days, and Secure whenever the request arrived over
+     https), and redirects back to the page first requested, which then
+     renders from that sandbox</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R2</span><span class="pri">must</span></div><b>Return visit reuses the sandbox</b><pre>When a request carries a daybook_sandbox cookie for a sandbox that exists
+Then the response uses that sandbox, the sandbox's last-visit time is set to
+     now, and every page response renews the cookie's Max-Age to 7 days</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R3</span><span class="pri">must</span></div><b>Page visit with an unknown sandbox starts fresh</b><pre>When a browser requests a page with a daybook_sandbox cookie
+If   the value is not the id of an existing sandbox (cleaned up, malformed,
+     or not a UUID)
+Then the browser is redirected to the sandbox start route as in R1, and the
+     new sandbox replaces the old cookie, with no error shown</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R4</span><span class="pri">must</span></div><b>API calls need a live sandbox</b><pre>When a client calls any /api/accounts route
+If   it carries no daybook_sandbox cookie, the value is not a UUID, or the
+     sandbox does not exist, including one deleted by cleanup while the
+     request was in flight
+Then the response is 401 with JSON { "error": "No demo session. Open the app first." },
+     no sandbox is created, nothing is stored, and a value that is not a UUID
+     is rejected without querying the database</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R5</span><span class="pri">must</span></div><b>Seed copies look the same any day</b><pre>When a sandbox is created on day D (today in America/Chicago)
+Then each seed account is copied with every stored date moved forward by the
+     number of days between the seed's reference date (2026-11-25) and D, each
+     copy gets a new server-generated id, and each copy records which seed
+     account it came from</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R6</span><span class="pri">must</span></div><b>Seed copy is all or nothing</b><pre>When a sandbox is being created
+If   any part of creating it or copying the seed fails
+Then no sandbox and no partial accounts remain, and the visitor sees the R17 message</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R7</span><span class="pri">must</span></div><b>List shows only your sandbox</b><pre>When a client sends GET /api/accounts with a live sandbox cookie
+Then the response lists exactly the accounts in that sandbox</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R8</span><span class="pri">must</span></div><b>Other sandboxes' accounts are not found</b><pre>When a client sends GET /api/accounts/{id} with a live sandbox cookie
+If   the account exists but belongs to a different sandbox
+Then the response is 404 with the same body as an unknown id (ACC-01 R3)</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R9</span><span class="pri">must</span></div><b>Malformed account ids are not found</b><pre>When a client sends GET /api/accounts/{id}
+If   the id is not a UUID
+Then the response is 404 with the same body as an unknown id, and the
+     database is not queried</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R10</span><span class="pri">must</span></div><b>Create stays in your sandbox</b><pre>When a client sends a valid POST /api/accounts with a live sandbox cookie
+Then the account is stored in that sandbox, with no seed origin, and no
+     other sandbox's list shows it</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R11</span><span class="pri">must</span></div><b>Saved accounts read back exactly</b><pre>When the data access module has saved an account (as POST /api/accounts does)
+Then a later read through a new database connection returns the same values,
+     with dates as YYYY-MM-DD strings and authorizedContacts in the order sent</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R12</span><span class="pri">must</span></div><b>Due today reads your sandbox</b><pre>When a visitor opens the Due today page at /
+Then the rows come only from that visitor's sandbox</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R13</span><span class="pri should">should</span></div><b>Account limit per sandbox</b><pre>When a client sends a valid POST /api/accounts
+If   the caller's sandbox already holds 50 accounts
+Then the response is 403 with JSON { "error": "This demo holds up to 50 accounts." }
+     and nothing is stored</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R14</span><span class="pri should">should</span></div><b>New sandboxes per address</b><pre>When a page request would create a sandbox (R1 or R3)
+If   20 sandboxes have already been created from the same visitor address in
+     the past hour
+Then no sandbox is created and the response is 429 with the page message
+     "Too many new demo sessions from your network. Try again in an hour."</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R15</span><span class="pri">must</span></div><b>Idle sandboxes are cleaned up</b><pre>When the daily cleanup runs
+Then every sandbox whose last visit is more than 7 days ago is deleted together
+     with its accounts and contacts, and every other sandbox is left unchanged</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R16</span><span class="pri">must</span></div><b>Only the scheduler can run cleanup</b><pre>When a request reaches GET /api/cleanup
+If   CLEANUP_SECRET is unset or empty on the server, or the request's
+     Authorization header is not exactly "Bearer &lt;CLEANUP_SECRET&gt;"
+Then the response is 401 and nothing is deleted; the secret is compared in
+     constant time (checked by review)</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R17</span><span class="pri">must</span></div><b>Database unavailable</b><pre>When a page or API route needs the database
+If   the database cannot be reached or does not answer within 5 seconds
+Then an API route responds 503 with JSON { "error": "The demo can't load right now. Try again in a minute." },
+     and a page responds 503 showing that same sentence in place of its content</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R18</span><span class="pri">must</span></div><b>Repeatable schema setup</b><pre>When npm run db:migrate runs
+Then every migration not yet applied is applied in order, and running it
+     again applies nothing and changes nothing</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R19</span><span class="pri">must</span></div><b>Ceiling on live sandboxes</b><pre>When a page request would create a sandbox (R1 or R3)
+If   2,000 sandboxes already exist
+Then no sandbox is created and the response is 503 with the page message
+     "The demo is busy right now. Try again later."; visitors who already
+     have a sandbox are unaffected</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R20</span><span class="pri">must</span></div><b>Address salt missing</b><pre>When a page request would create a sandbox (R1 or R3)
+If   ADDRESS_HASH_SALT is unset or empty on the server
+Then no sandbox is created and the page responds 503 with the R17 message;
+     an address is never stored or hashed without the salt</pre></div>
+      <div class="card"><div class="hd"><span class="rid">R21</span><span class="pri">must</span></div><b>Browser refuses cookies</b><pre>When a browser arrives back from the sandbox start route
+If   the request still carries no daybook_sandbox cookie
+Then the page shows "This demo needs cookies to keep your sample accounts.
+     Turn on cookies for this site and reload." and is not redirected again</pre></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">The first visit</h2>
+    <p class="take">Only a page visit starts a sandbox; the proxy only checks the cookie, and API calls need one already.</p>
+    <figure>
+      <div class="diag seq">
+      <svg viewBox="0 0 960 505" role="img" aria-label="Sequence for a first page visit. The browser requests slash with no cookie and the proxy redirects it to the sandbox start route without touching the database. The start route creates the sandbox and copies the seed in one transaction, then redirects to slash with a started flag and sets the cookie. The browser requests slash again with the cookie, the proxy passes it through and renews the cookie, and the page returns 200 with the Due today page. If the cookie is missing on that second request, the page shows the cookies message and does not redirect again. The diagram stops at the database.">
+        <defs><marker id="arrS" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0 0 L8 4 L0 8z"/></marker></defs>
+        <g class="dg">
+          <!-- boundary around the database column -->
+          <rect class="bd" x="546" y="8" width="148" height="452" rx="12"/>
+          <!-- lifelines -->
+          <path class="ll" d="M80 54 V452"/>
+          <path class="ll" d="M260 54 V452"/>
+          <path class="ll" d="M440 54 V452"/>
+          <path class="ll" d="M620 54 V452"/>
+          <path class="ll" d="M800 54 V452"/>
+          <!-- participant nodes -->
+          <rect class="n" x="10" y="14" width="140" height="40" rx="8"/>
+          <rect class="n" x="190" y="14" width="140" height="40" rx="8"/>
+          <rect class="n" x="370" y="14" width="140" height="40" rx="8"/>
+          <rect class="n" x="550" y="14" width="140" height="40" rx="8"/>
+          <rect class="n" x="730" y="14" width="140" height="40" rx="8"/>
+          <text class="t" x="80" y="39">Browser</text>
+          <text class="t" x="260" y="39">proxy</text>
+          <text class="t" x="440" y="33">Start route</text><text class="s" x="440" y="47">/sandbox/start</text>
+          <text class="t" x="620" y="39">Postgres</text>
+          <text class="t" x="800" y="39">Page</text>
+          <!-- messages, in order -->
+          <path class="e" d="M80 100 H260" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="170" y="94">1 GET / (no cookie)</text>
+          <path class="e" d="M260 140 H80" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="170" y="134">2 redirect to /sandbox/start?next=/</text>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="170" y="154">(no database)</text>
+          <path class="e" d="M80 190 H440" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="260" y="184">3 GET /sandbox/start?next=/</text>
+          <path class="e" d="M440 240 H620" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="530" y="234">4 create sandbox + copy seed</text>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="530" y="253">(one transaction)</text>
+          <path class="e" d="M440 290 H80" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="260" y="284">5 redirect to /?started=1 + Set-Cookie</text>
+          <path class="e" d="M80 340 H260" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="170" y="334">6 GET /?started=1 (cookie)</text>
+          <path class="e" d="M260 390 H800" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="530" y="384">7 pass through, renew cookie</text>
+          <path class="e" d="M800 440 H80" marker-end="url(#arrS)"/>
+          <text class="s" style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="440" y="434">8 200 Due today page</text>
+          <!-- boundary label and side note -->
+          <text class="s" x="620" y="480">Boundary: the diagram stops at the database.</text>
+          <text class="s" x="480" y="498">Side note: if step 6 has no cookie, the page shows the R21 cookies message and does not redirect again.</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>What this proves: Only a page visit starts a sandbox; the proxy just checks the cookie (D12, amended).</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2 class="sec">Isolation</h2>
+    <p class="take">Every query names its sandbox, so a forgotten filter cannot be written by accident.</p>
+    <figure>
+      <div class="diag graph">
+      <svg viewBox="0 0 960 400" role="img" aria-label="Two sandboxes, A and B, each with its own accounts table rows and contacts table rows. Each accounts row links to its sandbox by sandbox_id with on delete cascade. Each contacts row links to its account by account_id with on delete cascade. The boundary marks the tables only.">
+        <defs><marker id="arrG" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0 0 L8 4 L0 8z"/></marker></defs>
+        <g class="dg">
+          <!-- boundary: tables only -->
+          <rect class="bd" x="20" y="14" width="920" height="352" rx="12"/>
+          <!-- sandbox A column -->
+          <rect class="n" x="170" y="40" width="180" height="52" rx="8"/>
+          <rect class="n" x="170" y="160" width="180" height="52" rx="8"/>
+          <rect class="n" x="170" y="280" width="180" height="52" rx="8"/>
+          <text class="t" x="260" y="62">Sandbox A</text><text class="s" x="260" y="80">sandboxes row</text>
+          <text class="t" x="260" y="182">accounts</text><text class="s" x="260" y="200">sandbox_id → sandboxes(id)</text>
+          <text class="t" x="260" y="302">contacts</text><text class="s" x="260" y="320">account_id → accounts(id)</text>
+          <path class="e" d="M260 92 V160" marker-end="url(#arrG)"/>
+          <text class="s" style="text-anchor:start" x="270" y="124">sandbox_id</text><text class="s" style="text-anchor:start" x="270" y="138">on delete cascade</text>
+          <path class="e" d="M260 212 V280" marker-end="url(#arrG)"/>
+          <text class="s" style="text-anchor:start" x="270" y="244">account_id</text><text class="s" style="text-anchor:start" x="270" y="258">on delete cascade</text>
+          <rect class="b" x="326" y="152" width="36" height="16" rx="8"/><text class="bt" x="344" y="163.5">R8</text>
+          <rect class="b" x="290" y="152" width="30" height="16" rx="8"/><text class="bt" x="305" y="163.5">R7</text>
+          <!-- sandbox B column -->
+          <rect class="n" x="610" y="40" width="180" height="52" rx="8"/>
+          <rect class="n" x="610" y="160" width="180" height="52" rx="8"/>
+          <rect class="n" x="610" y="280" width="180" height="52" rx="8"/>
+          <text class="t" x="700" y="62">Sandbox B</text><text class="s" x="700" y="80">sandboxes row</text>
+          <text class="t" x="700" y="182">accounts</text><text class="s" x="700" y="200">sandbox_id → sandboxes(id)</text>
+          <text class="t" x="700" y="302">contacts</text><text class="s" x="700" y="320">account_id → accounts(id)</text>
+          <path class="e" d="M700 92 V160" marker-end="url(#arrG)"/>
+          <text class="s" style="text-anchor:start" x="710" y="124">sandbox_id</text><text class="s" style="text-anchor:start" x="710" y="138">on delete cascade</text>
+          <path class="e" d="M700 212 V280" marker-end="url(#arrG)"/>
+          <text class="s" style="text-anchor:start" x="710" y="244">account_id</text><text class="s" style="text-anchor:start" x="710" y="258">on delete cascade</text>
+          <rect class="b" x="766" y="152" width="36" height="16" rx="8"/><text class="bt" x="784" y="163.5">R8</text>
+          <rect class="b" x="730" y="152" width="30" height="16" rx="8"/><text class="bt" x="745" y="163.5">R7</text>
+          <!-- boundary label -->
+          <text class="s" x="480" y="390">Boundary: tables only. No queries, routes or pages are shown.</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>What this proves: Every query names its sandbox (D11).</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2 class="sec">Data examples</h2>
+    <p class="take">Each visitor's copy shows the same picture on any day, because every date moves by the same offset.</p>
+
+    <p class="mini" style="margin-top:14px"><b>First visit</b> · badges R1, R5</p>
+    <div class="data"><span class="lab">First visit (R1, R5)</span><pre>First visit (R1, R5)
+  1 Request   GET /                     (no cookie) on 2026-12-04, Chicago time
+    Response  redirect to /sandbox/start?next=/        (cookie check only; no database)
+  2 Request   GET /sandbox/start?next=/
+    Server    offset = 2026-12-04 minus 2026-11-25 = 9 days
+              creates sandbox 7f3c…e21 and copies the seed in one transaction, each date + 9 days
+    Response  redirect to /?started=1
+              Set-Cookie: daybook_sandbox=7f3c…e21; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800; Secure
+  3 Request   GET /?started=1           Cookie: daybook_sandbox=7f3c…e21
+    Response  200, the Due today page for sandbox 7f3c…e21 (cookie renewed)
+              Without the cookie on this request (cookies blocked): the R21 message, no further redirect
+
+Seed record (fixed; unit tests use it)       Copy in sandbox 7f3c…e21
+  accountName     Prairie Oak Bakery           Prairie Oak Bakery
+  id              a1b2c3                       5d0e…9b4 (new)
+  seed origin     —                            a1b2c3
+  startDate       2026-11-02                   2026-11-11
+  welcomeSentOn   2026-11-02                   2026-11-11
+  kickoffBookedOn 2026-11-04                   2026-11-13
+  kickoffCallOn   2026-11-10                   2026-11-19
+  planSharedOn    null                         null
+
+Derived on 2026-11-25 for the seed:  T4 due 2026-11-11, 14 days overdue, red
+Derived on 2026-12-04 for the copy:  T4 due 2026-11-20, 14 days overdue, red   (same picture)</pre></div>
+
+    <figure>
+      <div class="ba" role="img" aria-label="Before and after: the Prairie Oak Bakery seed record on the left and its copy in sandbox 7f3c…e21 on the right, with every date moved forward 9 days, and the same T4 result on both days.">
+        <div class="h">Field</div><div class="h">Seed record (before)</div><div class="h"></div><div class="h">Copy in sandbox 7f3c…e21 (after): every date + 9 days</div>
+        <div class="f">accountName</div><div>Prairie Oak Bakery</div><div class="ar">→</div><div>Prairie Oak Bakery</div>
+        <div class="f">id</div><div>a1b2c3</div><div class="ar">→</div><div>5d0e…9b4 (new)</div>
+        <div class="f">seed origin</div><div>—</div><div class="ar">→</div><div>a1b2c3</div>
+        <div class="f">startDate</div><div>2026-11-02</div><div class="ar">→</div><div>2026-11-11</div>
+        <div class="f">welcomeSentOn</div><div>2026-11-02</div><div class="ar">→</div><div>2026-11-11</div>
+        <div class="f">kickoffBookedOn</div><div>2026-11-04</div><div class="ar">→</div><div>2026-11-13</div>
+        <div class="f">kickoffCallOn</div><div>2026-11-10</div><div class="ar">→</div><div>2026-11-19</div>
+        <div class="f">planSharedOn</div><div>null</div><div class="ar">→</div><div>null</div>
+        <div class="dv">Derived on 2026-11-25 for the seed:  T4 due 2026-11-11, 14 days overdue, red</div>
+        <div class="dv">Derived on 2026-12-04 for the copy:  T4 due 2026-11-20, 14 days overdue, red   (same picture)</div>
+      </div>
+      <figcaption>What this proves: Same picture any day (D5). The seed on 2026-11-25 and the copy on 2026-12-04 both show T4 14 days overdue and red.</figcaption>
+    </figure>
+
+    <p class="mini" style="margin-top:18px"><b>Fixed seed dates</b> · badge R5</p>
+    <div class="data"><span class="lab">Fixed seed dates (F11)</span><pre>Alamo Construction   start 2026-11-25 · nothing sent                     → T1 Welcome due today
+Riverbend Dental     start 2026-11-05 · welcome 11-05 · booked 11-07 ·
+                     call 11-15 · plan 11-16                             → T5 due 11-23, 2 days overdue
+Starlight Financial  start 2026-10-31 · welcome 10-31 · booked 11-02 ·
+                     call 11-08 · plan 11-09 · tools 11-18               → T6 due today</pre></div>
+    <p class="mini" style="margin-top:6px">Fixed seed dates (F11). The three demo accounts that use relative dates today get these fixed values, which reproduce today's demo on the reference date.</p>
+
+    <p class="mini" style="margin-top:18px"><b>Isolation and malformed ids</b> · badges R4, R8, R9</p>
+    <div class="data"><span class="lab">Isolation and malformed ids (R4, R8, R9)</span><pre>Sandbox A holds account 5d0e…9b4.
+  GET /api/accounts/5d0e…9b4   Cookie: daybook_sandbox=&lt;sandbox B&gt;  → 404 { "error": "Account 5d0e…9b4 not found" }
+  GET /api/accounts/aabbcc     Cookie: daybook_sandbox=&lt;sandbox B&gt;  → 404 { "error": "Account aabbcc not found" }  (no query)
+  GET /api/accounts            (no cookie)                          → 401 { "error": "No demo session. Open the app first." }</pre></div>
+
+    <p class="mini" style="margin-top:18px"><b>Proposed tables</b> · decision-rich lines only; Q4 and Q5 settle the open shapes</p>
+    <div class="data"><span class="lab">Proposed tables</span><pre>sandboxes  id uuid primary key · created_at, last_seen_at timestamptz · address_hash text
+accounts   id uuid primary key · sandbox_id uuid not null → sandboxes(id) on delete cascade
+           · seed_key text null · account_name, plan_size, customer_type text
+           · start_date and every *_on column date · reminders_sent_on, check_ins_sent_on date[]
+contacts   id uuid primary key · account_id uuid not null → accounts(id) on delete cascade
+           · role 'owner' | 'authorized' · position int · name text · email text
+indexes    accounts(sandbox_id) · sandboxes(address_hash, created_at) · sandboxes(last_seen_at)</pre></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Decisions</h2>
+    <p class="take">Thirteen decisions, each with its reason; amendments are marked in italics.</p>
+    <div class="cards">
+      <div class="card chosen"><div class="hd"><span class="rid">D1</span></div><b>Postgres with plain SQL.</b>Chose hand-written SQL over an ORM (Prisma, Drizzle). Because the owner wants to read and write SQL directly (it matches the Data Management course and is what interviews probe), and the query count is small. Consequence: types are mapped by hand, and a query that forgets the sandbox filter would leak data, which D11 and R7-R10 guard against.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D2</span></div><b>A private sandbox per visitor.</b>Chose per-visitor copies over one shared data set with a reset button (owner, 2026-12-04). Because reviewers must not see or undo each other's edits, and isolating one tenant's data from another's is a real product concern worth demonstrating. Consequence: every table that holds demo data hangs off a sandbox.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D3</span></div><b>A random id in a cookie, not a login.</b>Chose an HttpOnly cookie holding a random sandbox id over user accounts, because the demo must open with no sign-up. Consequence: clearing cookies or switching browsers starts a new sandbox; whoever holds the id can see that sandbox, which is acceptable because it only ever holds sample data.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D4</span></div><b>Idle for 7 days means deleted.</b>Chose 7 days since the last visit over 24 hours or 30 days (owner, 2026-12-04), so a reviewer who returns later in the week still finds their edits. Consequence: a daily cleanup job and a last-visit time that every request updates.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D5</span></div><b>Shift the seed, keep fixtures fixed.</b>Chose copying the seed with every date moved by one offset over seed dates written relative to today. Because ACC-01's tests rely on fixed dates, while the live demo should look the same whichever day a visitor arrives. Consequence: the seed has one reference date and fixed dates for every account (F11); the relative-date helper in the current seed file goes away; a sandbox ages normally after it is created.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D6</span></div><b>New ids for every copy.</b>Chose a new server-generated id per copied account over reusing seed ids, so ids stay unique across the whole table (ACC-01 D8). Consequence: an id from one sandbox means nothing in another (R8); tests read ids from the sandbox they created (F1).</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D7</span></div><b>Unknown, malformed, and someone else's ids look the same.</b>Chose 404 with one body for all three over 403 for "exists but not yours" or 400 for a bad format, so a response never confirms that an account exists elsewhere. Consequence: the id format is checked before any query (R9), which also keeps a database error from surfacing as a 500 (F3).</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D8</span></div><b>Limits sized for a portfolio demo.</b>Chose 50 accounts per sandbox (403, owner) and at most 20 new sandboxes per visitor address per hour (owner) over a single global cap, so one abuser blocks only themselves and a recruiter clicking the link is never locked out (F6). Consequence: each sandbox stores a salted one-way hash of the creating address, never the address itself, and cleanup deletes it with the sandbox. <em>(amended 2026-12-04: review F15; owner added a ceiling of 2,000 live sandboxes (R19) as a backstop, because rotating addresses could otherwise fill the database and take the demo down for everyone. The ceiling is high enough that only a deliberate attack reaches it, and existing visitors keep working.)</em></div>
+      <div class="card chosen"><div class="hd"><span class="rid">D9</span></div><b>Database replaces ACC-01's in-memory store.</b>This supersedes ACC-01 D5 and its "A database — slice 3" out-of-scope line. Consequence: ACC-01 D5 gets an amendment note when this ships; schedule tests use the fixed fixtures directly, and the API tests run inside a sandbox (F1).</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D10</span></div><b>Migrations as numbered SQL files.</b>Chose plain numbered <code>.sql</code> files and a small runner that records which have been applied over a migration library, because the owner writes the SQL and the runner is a few dozen lines. Consequence: migrations are additive and run before the deploy that needs them (F13).</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D11</span></div><b>Every query names its sandbox.</b>Chose data access functions that require the sandbox id as their first argument over a hidden "current sandbox" setting, so a forgotten filter is impossible to write by accident, not just caught by review. Consequence: each request resolves its sandbox once, through one helper, and passes it down.</div>
+      <div class="card chosen"><div class="hd"><span class="rid">D12</span></div><b>Only page visits create sandboxes; cookies travel on the Request and Response.</b>Chose to create sandboxes only on page requests, in the step that runs before a page renders, over creating them from any route (F4, F5). Because a page cannot set a cookie while it renders, and one page load can fire several API calls at once that would each create a sandbox. The browser's first page request is a single request; every later call carries the cookie. Consequence: API routes never create sandboxes (R4), and the first-visit step and handlers read the cookie from the request and set it on the response, which tests can do with a plain <code>Request</code>. <em>(amended 2026-12-04: Q8 answered from the Next.js 16.4.6 docs. Pages cannot set cookies during rendering, and the step before rendering (<code>proxy</code>) can set cookies but is documented as "not intended for slow data fetching". So <code>proxy</code> only checks for the cookie, renews it, and redirects a cookie-less page visit to a sandbox start route handler; that route creates the sandbox, sets the cookie and redirects back. Chose this over database work in <code>proxy</code> because it follows the docs and puts sandbox creation in a route handler that tests can call directly. Cost: one extra redirect on a visitor's first page load, and a guard for browsers that refuse cookies (R21).)</em></div>
+      <div class="card chosen"><div class="hd"><span class="rid">D13</span></div><b>Copies remember their seed origin.</b>Chose storing each copy's seed key over keying fake tickets to account ids, so the fake ticket source (ACC-01 R12, not built yet) can count tickets for copied accounts (F2). Consequence: ACC-01 R12 gets an amendment: fake tickets are keyed by seed key; accounts created by POST have none and show zero tickets.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">Out of scope</h2>
+    <p class="take">Eight things are deliberately left out of this spec.</p>
+    <ul>
+      <li>The accounts board, account timeline, marking touchpoints sent (with Undo), and the add-account form: ACC-03, which builds on this. ACC-03 inputs already decided by the owner (2026-12-04): the board becomes the home page with a Due today filter; marking sent records today's date and can be undone.</li>
+      <li>Logins, passwords, or sharing one sandbox between people or devices.</li>
+      <li>A "start over" button: ACC-03 (the UI slice); a visitor can clear cookies meanwhile.</li>
+      <li>Bot detection beyond the per-address cap (R14).</li>
+      <li>Backups or restores: the data is sample data that cleanup deletes anyway.</li>
+      <li>Moving accounts created under the in-memory store: none are kept today, so there is nothing to move.</li>
+      <li>Recording kickoff outcomes and R7 reminders: v1.1, after ACC-03.</li>
+      <li>Real WP Engine or customer data of any kind.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">Open questions</h2>
+    <p class="take">Twelve questions; Q3, Q6 and Q8 are resolved, and only Q1 blocks implementation.</p>
+    <ul class="check">
+      <li><span>Q1 Which hosted Postgres?<span class="meta">proposed default: <code>Neon through Vercel's integration, free tier</code> [verify the free tier still exists and its storage limit] · <span class="blocks">blocks implementation</span></span></span></li>
+      <li><span>Q2 Which database driver?<span class="meta">proposed default: <code>the one the chosen host recommends for Vercel serverless functions</code>, configured to return dates as strings · blocks: no</span></span></li>
+      <li class="done"><span>Q3 What runs the tests' database?<span class="meta">resolved: <code>PGlite 0.6.1 (PostgreSQL 19.0) under Vitest 5.1.1</code>: a scratch test outside the repo passed date[] round trip, two-level on delete cascade, transaction rollback on a failed row, foreign-key error 23503 for an insert into a deleted sandbox (R4), and error 22P02 for a malformed UUID (R9); a fresh database with the schema takes about 0.55 s, so tests share one database per file and empty the tables between tests. It returns <code>date</code> values as JavaScript Dates at midnight UTC unless cast to text (see Risks) (2026-12-04)</span></span></li>
+      <li><span>Q4 Contacts in their own table, or stored as JSON on the account row?<span class="meta">proposed default: <code>own table with a position column</code> (SQL practice; later ticket lookup by email, ACC-01 Q15) · blocks: no</span></span></li>
+      <li><span>Q5 Reminder and check-in dates as Postgres date arrays, or a child table?<span class="meta">proposed default: <code>date[]</code> (never queried one by one) · blocks: no</span></span></li>
+      <li class="done"><span>Q6 Limits and the account-limit status?<span class="meta">resolved: <code>50 accounts per sandbox with 403; 20 new sandboxes per address per hour</code> (owner, 2026-12-04)</span></span></li>
+      <li><span>Q7 How does the daily cleanup get triggered?<span class="meta">proposed default: <code>a Vercel cron job calling GET /api/cleanup with the secret</code> [unverified: confirm the free plan allows a daily cron and that it sends the secret as a Bearer header]; fallback: a scheduled GitHub Action · blocks: no</span></span></li>
+      <li class="done"><span>Q8 Confirm the page-visit step.<span class="meta">resolved: <code>pages cannot set cookies during render (cookies.md); proxy can set cookies and pass request headers on, but is "not intended for slow data fetching" (16-proxy.md); so the fallback becomes the design: proxy redirects a cookie-less page visit to a start route handler (D12 amended, R1-R3, R21)</code> (owner, 2026-12-04, from the Next.js 16.4.6 docs bundled in node_modules)</span></span></li>
+      <li><span>Q9 Link previews and crawlers (for example LinkedIn fetching the link) will each create a sandbox. Accept that?<span class="meta">proposed default: <code>yes; the per-address cap and cleanup bound it</code> · blocks: no</span></span></li>
+      <li><span>Q10 Which header gives the visitor address on the host? It must be one the host sets or overwrites, never a value a client can supply (F15).<span class="meta">proposed default: <code>the host's documented client-address header</code> [verify] · blocks: no</span></span></li>
+      <li><span>Q12 Is 2,000 live sandboxes the right ceiling?<span class="meta">proposed default: <code>2,000</code>, re-checked against the free tier's storage limit once Q1 is answered · blocks: no</span></span></li>
+      <li><span>Q11 Do preview deploys get their own database?<span class="meta">proposed default: <code>yes, a separate preview database; never production</code> · blocks: no</span></span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">Risks</h2>
+    <p class="take">Seven risks; the first is that several platform facts are still unverified.</p>
+    <div class="callout">Several platform facts are unverified at v0.4 (Q1, Q7, Q10). Each is an open question until checked against current documentation, not an assumption the design depends on silently. Q1 must be answered before implementation starts.</div>
+    <div class="callout">Postgres drivers often turn <code>date</code> columns into JavaScript <code>Date</code> objects at midnight UTC, which can shift a day in Chicago time. Confirmed for PGlite (Q3): <code>2026-11-02</code> comes back as <code>2026-11-02T00:00:00.000Z</code>, which displays as November 1 in Chicago; selecting <code>start_date::text</code> returns <code>"2026-11-02"</code>. The data access module reads every date one consistent way, and R5 and R11 tests catch a shift.</div>
+    <div class="callout">The test engine (PGlite, PostgreSQL 19) may be newer than the hosted database (Q1), so a query can pass tests and fail live. Keep the SQL to long-standing features; a smoke check against the hosted database after each deploy reduces this.</div>
+    <div class="callout">A sandbox id is effectively a password to that sandbox's sample data. Acceptable because no real data is ever stored (ACC-01 R15).</div>
+    <div class="callout">Visitors sharing one network address (an office, a conference) share the 20-per-hour cap; a busy office could hit it. Acceptable for a portfolio demo.</div>
+    <div class="callout">A deliberate attack from many addresses can reach the 2,000-sandbox ceiling (R19) and block new visitors until cleanup frees room (up to 7 days of idle time). Existing visitors keep working. Accepted (owner, 2026-12-04) over evicting real visitors' sandboxes.</div>
+    <div class="callout"><code>npm run dev</code> now needs a development database (<code>DATABASE_URL</code>); the README must say how to get one.</div>
+  </section>
+
+  <details>
+    <summary>Version history (v0.2, v0.3)</summary>
+    <p style="margin-top:10px"><b>v0.4 (2026-12-04):</b> Q8 answered from the Next.js 16.4.6 docs. Pages cannot set cookies, and the request step before rendering (<code>proxy</code>) is documented as not meant for data fetching, so sandboxes are now created by a route handler that the first page visit is redirected through (R1, R2, R3, R21, D12).</p>
+    <p style="margin-top:10px"><b>v0.3 (2026-12-04):</b> revised after review round 2 (F15-F20). Ceiling of 2,000 live sandboxes added as a backstop (owner); the visitor address must come from the host; malformed API cookies, deleted-sandbox writes, unset salt, and the clock for time-based tests now specified. Not re-scored: round 2 was the last review round; F16-F20 are wording fixes for the owner to check.</p>
+    <p style="margin-top:10px"><b>v0.2 (2026-12-04):</b> revised after review round 1 (F1-F14). Only page visits create sandboxes; API calls without a live sandbox get 401; per-address creation cap replaces the global cap (owner); account limit is 403 (owner); malformed ids, cleanup secret, seed fixtures, ticket keys, contact order, environments and deploy order now specified.</p>
+  </details>
+
+  <footer>
+    Canonical source: <code>specs/acc-02-saved-demo-data/spec.md</code> · This is a generated view. Edit the md, not this file.
+  </footer>
+</div>
+</body>
+</html>
