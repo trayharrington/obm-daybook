@@ -145,7 +145,7 @@
   <div class="hdr">
     <span><b>ACC-02 Saved per-visitor demo data</b></span>
     <span>v0.4</span><span>2026-12-04</span><span>Owner: Tray</span>
-    <span class="chip on">approved</span><span>(owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 must be answered before implementation)</span>
+    <span class="chip on">approved</span><span>(owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 and Q12 answered from Neon's docs; nothing blocks implementation)</span>
     <span class="chip">depth: md_html</span>
   </div>
   <p class="depth">Depth reason: md_html because the spec carries a data migration and a per-visitor data flow (owner's choice on 2026-12-04; triage was fallback and suggested md).</p>
@@ -166,7 +166,7 @@
       <li>Only a page visit creates a sandbox. An API call with no live sandbox gets 401 and creates nothing.</li>
       <li>Every database query names its sandbox, so one visitor cannot see or change another visitor's accounts.</li>
       <li>A daily cleanup deletes sandboxes nobody has visited for 7 days, with their accounts and contacts.</li>
-      <li>Q1 must be answered before implementation starts.</li>
+      <li>Nothing blocks implementation; Q1 and Q12 are answered from Neon's docs.</li>
     </ul>
   </div>
 
@@ -174,7 +174,7 @@
     <h2 class="sec">Review</h2>
     <p class="take">Two review rounds scored the spec 19/30 and 22/30, both REVISE; the owner accepted v0.3 after round 2, without a re-score.</p>
     <div class="score">
-      <div class="row"><span>Status</span><span></span><span><span class="chip on">approved</span> (owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 must be answered before implementation)</span></div>
+      <div class="row"><span>Status</span><span></span><span><span class="chip on">approved</span> (owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 and Q12 answered from Neon's docs; nothing blocks implementation)</span></div>
     </div>
     <details open>
       <summary>Round 2 scorecard · 22/30 · REVISE</summary>
@@ -205,7 +205,7 @@
       </div>
       <p><b>Findings:</b> F1 major ACC-01 tests depend on seed ids → fixed (D6, D9, How we prove it) · F2 major fake tickets keyed by seed ids → fixed (R5, D13) · F3 major malformed id becomes a 500 → fixed (R3, R9, D7) · F4 major cookie seam untestable, pages cannot set cookies → fixed (D12, Q8) · F5 major first-visit race → fixed (R1, R4, D12) · F6 major global cap is a one-line lockout → fixed (R14, D8; owner chose a per-address cap) · F7 major cleanup secret gaps → fixed (R16) · F8 major cleanup racing a request → fixed (R4) · F9 minor contact order → fixed (R11, position column) · F10 minor outage checks and all-or-nothing copy → fixed (R6, R17 checks) · F11 minor relative-date accounts unspecified → fixed (Data examples) · F12 minor "Secure in production" → fixed (R1: whenever https; Q11) · F13 minor environments and deploy order → fixed (How we prove it, D10) · F14 minor 409 for a quota → fixed (R13: 403, owner).</p>
     </details>
-    <p style="margin-top:14px">v0.3 is not re-scored; the owner accepted it on 2026-12-04. The v0.4 Q8 amendment (redirect through a start route, R21) was approved by the owner without a review round. Q3 was answered by a test. Q1 must be answered before implementation.</p>
+    <p style="margin-top:14px">v0.3 is not re-scored; the owner accepted it on 2026-12-04. The v0.4 Q8 amendment (redirect through a start route, R21) was approved by the owner without a review round. Q3 was answered by a test, and Q1 and Q12 from Neon's docs; nothing blocks implementation.</p>
   </section>
 
   <section>
@@ -556,9 +556,9 @@ indexes    accounts(sandbox_id) · sandboxes(address_hash, created_at) · sandbo
 
   <section>
     <h2 class="sec">Open questions</h2>
-    <p class="take">Twelve questions; Q3, Q6 and Q8 are resolved, and only Q1 blocks implementation.</p>
+    <p class="take">Twelve questions; Q1, Q3, Q6, Q8 and Q12 are resolved, and none blocks implementation.</p>
     <ul class="check">
-      <li><span>Q1 Which hosted Postgres?<span class="meta">proposed default: <code>Neon through Vercel's integration, free tier</code> [verify the free tier still exists and its storage limit] · <span class="blocks">blocks implementation</span></span></span></li>
+      <li class="done"><span>Q1 Which hosted Postgres?<span class="meta">resolved: <code>Neon Free plan through the Vercel Marketplace integration</code> (Vercel Postgres itself is discontinued; Vercel's docs point to Neon). Neon's free-plan FAQ (updated 2026-12-03): 1 GB storage per project, 100 compute-hours (CU-hours) per project per month, scales to zero after 5 minutes idle (cannot be disabled); when compute runs out the database is suspended until the next month, and when storage is full, writes that grow it fail; no overage billing (2026-12-04)</span></span></li>
       <li><span>Q2 Which database driver?<span class="meta">proposed default: <code>the one the chosen host recommends for Vercel serverless functions</code>, configured to return dates as strings · blocks: no</span></span></li>
       <li class="done"><span>Q3 What runs the tests' database?<span class="meta">resolved: <code>PGlite 0.6.1 (PostgreSQL 19.0) under Vitest 5.1.1</code>: a scratch test outside the repo passed date[] round trip, two-level on delete cascade, transaction rollback on a failed row, foreign-key error 23503 for an insert into a deleted sandbox (R4), and error 22P02 for a malformed UUID (R9); a fresh database with the schema takes about 0.55 s, so tests share one database per file and empty the tables between tests. It returns <code>date</code> values as JavaScript Dates at midnight UTC unless cast to text (see Risks) (2026-12-04)</span></span></li>
       <li><span>Q4 Contacts in their own table, or stored as JSON on the account row?<span class="meta">proposed default: <code>own table with a position column</code> (SQL practice; later ticket lookup by email, ACC-01 Q15) · blocks: no</span></span></li>
@@ -568,15 +568,17 @@ indexes    accounts(sandbox_id) · sandboxes(address_hash, created_at) · sandbo
       <li class="done"><span>Q8 Confirm the page-visit step.<span class="meta">resolved: <code>pages cannot set cookies during render (cookies.md); proxy can set cookies and pass request headers on, but is "not intended for slow data fetching" (16-proxy.md); so the fallback becomes the design: proxy redirects a cookie-less page visit to a start route handler (D12 amended, R1-R3, R21)</code> (owner, 2026-12-04, from the Next.js 16.4.6 docs bundled in node_modules)</span></span></li>
       <li><span>Q9 Link previews and crawlers (for example LinkedIn fetching the link) will each create a sandbox. Accept that?<span class="meta">proposed default: <code>yes; the per-address cap and cleanup bound it</code> · blocks: no</span></span></li>
       <li><span>Q10 Which header gives the visitor address on the host? It must be one the host sets or overwrites, never a value a client can supply (F15).<span class="meta">proposed default: <code>the host's documented client-address header</code> [verify] · blocks: no</span></span></li>
-      <li><span>Q12 Is 2,000 live sandboxes the right ceiling?<span class="meta">proposed default: <code>2,000</code>, re-checked against the free tier's storage limit once Q1 is answered · blocks: no</span></span></li>
-      <li><span>Q11 Do preview deploys get their own database?<span class="meta">proposed default: <code>yes, a separate preview database; never production</code> · blocks: no</span></span></li>
+      <li class="done"><span>Q12 Is 2,000 live sandboxes the right ceiling?<span class="meta">resolved: <code>keep 2,000</code>. Estimate, not measured: a sandbox with the 5 seed accounts is a few kilobytes and a full one (50 accounts with contacts) roughly 50-100 KB, so 2,000 full sandboxes is about 100-200 MB, well under the 1 GB limit (Q1). Measure real row sizes after the first deploy (2026-12-04)</span></span></li>
+      <li><span>Q11 Do preview deploys get their own database?<span class="meta">proposed default: <code>yes, one separate preview branch shared by all previews; never production</code>. Neon's Vercel integration can instead create a branch per Git branch (opt-in, docs updated 2026-12-04), but the free plan allows 10 branches per project and whether that feature is on the free plan is unverified · blocks: <code>no</code></span></span></li>
     </ul>
   </section>
 
   <section>
     <h2 class="sec">Risks</h2>
-    <p class="take">Seven risks; the first is that several platform facts are still unverified.</p>
-    <div class="callout">Several platform facts are unverified at v0.4 (Q1, Q7, Q10). Each is an open question until checked against current documentation, not an assumption the design depends on silently. Q1 must be answered before implementation starts.</div>
+    <p class="take">Nine risks; the first is that several platform facts are still unverified.</p>
+    <div class="callout">Several platform facts are unverified at v0.4 (Q7, Q10, Q11). Each is an open question until checked against current documentation, not an assumption the design depends on silently. None blocks implementation.</div>
+    <div class="callout">The free database gets 100 compute-hours a month and sleeps after 5 idle minutes (Q1). Anything that requests a page more often than every 5 minutes around the clock (an uptime monitor, an aggressive crawler) keeps it awake and could use up the month's compute, which suspends the demo until the next month. No uptime monitor pings the database; check usage on Neon's dashboard after launch.</div>
+    <div class="callout">The first request after the database has slept waits for it to wake up. The 5-second limit in R17 must leave room for that; measure it after the first deploy.</div>
     <div class="callout">Postgres drivers often turn <code>date</code> columns into JavaScript <code>Date</code> objects at midnight UTC, which can shift a day in Chicago time. Confirmed for PGlite (Q3): <code>2026-11-02</code> comes back as <code>2026-11-02T00:00:00.000Z</code>, which displays as November 1 in Chicago; selecting <code>start_date::text</code> returns <code>"2026-11-02"</code>. The data access module reads every date one consistent way, and R5 and R11 tests catch a shift.</div>
     <div class="callout">The test engine (PGlite, PostgreSQL 19) may be newer than the hosted database (Q1), so a query can pass tests and fail live. Keep the SQL to long-standing features; a smoke check against the hosted database after each deploy reduces this.</div>
     <div class="callout">A sandbox id is effectively a password to that sandbox's sample data. Acceptable because no real data is ever stored (ACC-01 R15).</div>

@@ -1,6 +1,6 @@
 # ACC-02 Saved per-visitor demo data — spec v0.4 (2026-12-04)
 
-> Depth: `md_html` · Triage: `fallback` (suggested `md`; owner chose `md_html` on 2026-12-04 because the spec carries a data migration and a per-visitor data flow) · Status: `approved` (owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 must be answered before implementation)
+> Depth: `md_html` · Triage: `fallback` (suggested `md`; owner chose `md_html` on 2026-12-04 because the spec carries a data migration and a per-visitor data flow) · Status: `approved` (owner accepted v0.3 on 2026-12-04 after review round 2; F15-F20 fixed, not re-scored; v0.4 Q8 amendment approved by the owner without a review round; Q3 answered by a test; Q1 and Q12 answered from Neon's docs; nothing blocks implementation)
 > v0.4 (2026-12-04): Q8 answered from the Next.js 16.4.6 docs. Pages cannot set cookies, and the request step before rendering (`proxy`) is documented as not meant for data fetching, so sandboxes are now created by a route handler that the first page visit is redirected through (R1, R2, R3, R21, D12).
 > Owner: Tray · Seams: `3` · Builds on: ACC-01 v0.4 · Next: ACC-03 (accounts board, timeline, marking touchpoints sent, add-account form)
 > v0.3 (2026-12-04): revised after review round 2 (F15-F20). Ceiling of 2,000 live sandboxes added as a backstop (owner); the visitor address must come from the host; malformed API cookies, deleted-sandbox writes, unset salt, and the clock for time-based tests now specified. Not re-scored: round 2 was the last review round; F16-F20 are wording fixes for the owner to check.
@@ -273,7 +273,7 @@ indexes    accounts(sandbox_id) · sandboxes(address_hash, created_at) · sandbo
 
 ## Open questions
 
-- [ ] Q1 Which hosted Postgres? — proposed default: `Neon through Vercel's integration, free tier` [verify the free tier still exists and its storage limit] · blocks: `yes`
+- [x] Q1 Which hosted Postgres? — resolved: `Neon Free plan through the Vercel Marketplace integration` (Vercel Postgres itself is discontinued; Vercel's docs point to Neon). Neon's free-plan FAQ (updated 2026-12-03): 1 GB storage per project, 100 compute-hours (CU-hours) per project per month, scales to zero after 5 minutes idle (cannot be disabled); when compute runs out the database is suspended until the next month, and when storage is full, writes that grow it fail; no overage billing (2026-12-04)
 - [ ] Q2 Which database driver? — proposed default: `the one the chosen host recommends for Vercel serverless functions`, configured to return dates as strings · blocks: `no`
 - [x] Q3 What runs the tests' database? — resolved: `PGlite 0.6.1 (PostgreSQL 19.0) under Vitest 5.1.1`: a scratch test outside the repo passed date[] round trip, two-level on delete cascade, transaction rollback on a failed row, foreign-key error 23503 for an insert into a deleted sandbox (R4), and error 22P02 for a malformed UUID (R9); a fresh database with the schema takes about 0.55 s, so tests share one database per file and empty the tables between tests. It returns `date` values as JavaScript Dates at midnight UTC unless cast to text (see Risks) (2026-12-04)
 - [ ] Q4 Contacts in their own table, or stored as JSON on the account row? — proposed default: `own table with a position column` (SQL practice; later ticket lookup by email, ACC-01 Q15) · blocks: `no`
@@ -283,8 +283,8 @@ indexes    accounts(sandbox_id) · sandboxes(address_hash, created_at) · sandbo
 - [x] Q8 Confirm the page-visit step. — resolved: `pages cannot set cookies during render (cookies.md); proxy can set cookies and pass request headers on, but is "not intended for slow data fetching" (16-proxy.md); so the fallback becomes the design: proxy redirects a cookie-less page visit to a start route handler (D12 amended, R1-R3, R21)` (owner, 2026-12-04, from the Next.js 16.4.6 docs bundled in node_modules)
 - [ ] Q9 Link previews and crawlers (for example LinkedIn fetching the link) will each create a sandbox. Accept that? — proposed default: `yes; the per-address cap and cleanup bound it` · blocks: `no`
 - [ ] Q10 Which header gives the visitor address on the host? It must be one the host sets or overwrites, never a value a client can supply (F15). — proposed default: `the host's documented client-address header` [verify] · blocks: `no`
-- [ ] Q12 Is 2,000 live sandboxes the right ceiling? — proposed default: `2,000`, re-checked against the free tier's storage limit once Q1 is answered · blocks: `no`
-- [ ] Q11 Do preview deploys get their own database? — proposed default: `yes, a separate preview database; never production` · blocks: `no`
+- [x] Q12 Is 2,000 live sandboxes the right ceiling? — resolved: `keep 2,000`. Estimate, not measured: a sandbox with the 5 seed accounts is a few kilobytes and a full one (50 accounts with contacts) roughly 50-100 KB, so 2,000 full sandboxes is about 100-200 MB, well under the 1 GB limit (Q1). Measure real row sizes after the first deploy (2026-12-04)
+- [ ] Q11 Do preview deploys get their own database? — proposed default: `yes, one separate preview branch shared by all previews; never production`. Neon's Vercel integration can instead create a branch per Git branch (opt-in, docs updated 2026-12-04), but the free plan allows 10 branches per project and whether that feature is on the free plan is unverified · blocks: `no`
 
 ## Review
 
@@ -318,11 +318,13 @@ Round 1 re-check: F1-F3, F5, F7, F9, F11-F14 verified fixed (seed dates recomput
 
 Findings: F15 major total sandboxes unbounded, spoofable address header → fixed in v0.3 (R19, D8 amendment, Q10, Q12; owner chose a live-sandbox ceiling) · F16 minor malformed API cookie → fixed (R4) · F17 minor caps and cleanup need an injectable clock → fixed (seam table) · F18 minor constant-time clause unobservable → fixed (R16 bound to review) · F19 minor unset salt → fixed (R20) · F20 minor R11 wording vs its test → fixed (R11).
 
-v0.3 is not re-scored; the owner accepted it on 2026-12-04. The v0.4 Q8 amendment (redirect through a start route, R21) was approved by the owner without a review round. Q3 was answered by a test. Q1 must be answered before implementation.
+v0.3 is not re-scored; the owner accepted it on 2026-12-04. The v0.4 Q8 amendment (redirect through a start route, R21) was approved by the owner without a review round. Q3 was answered by a test, and Q1 and Q12 from Neon's docs; nothing blocks implementation.
 
 ## Risks
 
-- Several platform facts are unverified at v0.4 (Q1, Q7, Q10). Each is an open question until checked against current documentation, not an assumption the design depends on silently. Q1 must be answered before implementation starts.
+- Several platform facts are unverified at v0.4 (Q7, Q10, Q11). Each is an open question until checked against current documentation, not an assumption the design depends on silently. None blocks implementation.
+- The free database gets 100 compute-hours a month and sleeps after 5 idle minutes (Q1). Anything that requests a page more often than every 5 minutes around the clock (an uptime monitor, an aggressive crawler) keeps it awake and could use up the month's compute, which suspends the demo until the next month. No uptime monitor pings the database; check usage on Neon's dashboard after launch.
+- The first request after the database has slept waits for it to wake up. The 5-second limit in R17 must leave room for that; measure it after the first deploy.
 - Postgres drivers often turn `date` columns into JavaScript `Date` objects at midnight UTC, which can shift a day in Chicago time. Confirmed for PGlite (Q3): `2026-11-02` comes back as `2026-11-02T00:00:00.000Z`, which displays as November 1 in Chicago; selecting `start_date::text` returns `"2026-11-02"`. The data access module reads every date one consistent way, and R5 and R11 tests catch a shift.
 - The test engine (PGlite, PostgreSQL 19) may be newer than the hosted database (Q1), so a query can pass tests and fail live. Keep the SQL to long-standing features; a smoke check against the hosted database after each deploy reduces this.
 - A sandbox id is effectively a password to that sandbox's sample data. Acceptable because no real data is ever stored (ACC-01 R15).
