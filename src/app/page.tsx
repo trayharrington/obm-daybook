@@ -48,6 +48,11 @@ export default async function DueToday() {
     <main className="mx-auto max-w-3xl p-8">
       <h1 className="text-2xl font-semibold">Due today</h1>
       <p className="text-sm text-zinc-500">{today}</p>
+      <p className="mt-2 text-zinc-600">
+        OBM Daybook helps onboarding managers see which customer touchpoints are
+        due today and which are overdue. This is a demo with sample accounts.
+        This page is view-only for now; it&apos;s being built step by step.
+      </p>
       {rows.length === 0 && <p className="mt-6">Nothing due today.</p>}
       <table className="mt-6 w-full text-left">
         <thead>
